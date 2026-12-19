@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>内在认知地图 · v0.1.1</title>
+<style>
+  :root{--bg:#0c0e13;--card:#141821;--line:#242b38;--text:#e6e9f0;--muted:#8d97aa;--accent:#8aa4ff;--accent-dim:rgba(138,164,255,.10);--good:#6fd6a4;--warn:#f0c36b;--bad:#ff8f8f;}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:radial-gradient(1200px 600px at 50% -10%,#1a2133 0%,#0c0e13 60%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:15.5px;line-height:1.72;min-height:100vh}
+  .wrap{max-width:820px;margin:0 auto;padding:22px 18px 90px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+  .brand{font-size:12.5px;letter-spacing:.16em;color:var(--muted)}
+  .stepinfo{font-size:12px;color:var(--accent)}
+  .bar{height:3px;background:#1b2130;border-radius:3px;overflow:hidden;margin-bottom:20px}
+  .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  h1{font-size:23px;line-height:1.35;margin:0 0 8px;font-weight:600}
+  h2{font-size:19px;margin:0 0 8px;font-weight:600}
+  h3{font-size:15px;margin:18px 0 8px;color:#cdd5e6;font-weight:600}
+  .lead{color:var(--muted);margin:0 0 16px;font-size:14.5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+  .btn{appearance:none;border:1px solid var(--line);background:#1a202c;color:var(--text);padding:10px 16px;border-radius:11px;font-size:14.5px;cursor:pointer;font-family:inherit;transition:.15s}
+  .btn:hover{border-color:#3c4761;background:#212938}
+  .btn.primary{background:var(--accent);color:#0b0e15;border-color:var(--accent);font-weight:600}
+  .btn.ghost{background:transparent;color:var(--muted)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .nav{margin-top:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .hint{color:var(--muted);font-size:12.5px}
+  .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+  .opt{display:flex;gap:11px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:#10141c;margin:8px 0;align-items:flex-start}
+  .opt:hover{border-color:#38425a}
+  .opt:has(input:checked){border-color:var(--accent);background:var(--accent-dim)}
+  .opt input{margin-top:4px;accent-color:var(--accent);flex:0 0 auto}
+  .opt span{font-size:14.5px;color:#d6dbe6}
+  .qlabel{display:block;font-size:13.5px;color:var(--muted);margin:12px 0 6px}
+  textarea,select,input[type=text]{width:100%;background:#10141c;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;font-size:14.5px}
+  textarea{resize:vertical}
+  textarea:focus,select:focus,input:focus{outline:none;border-color:var(--accent)}
+  .qtext{font-size:14.8px;margin:0 0 8px}
+  .material{background:#0a0d13;border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:15px;line-height:1.95;white-space:pre-wrap}
+  .mrow{display:flex;align-items:center;gap:10px;margin:7px 0;flex-wrap:wrap}
+  .mlabel{min-width:150px;font-size:13.5px;color:#c2cadb}
+  .hint-inline{font-size:12px;color:var(--muted);margin-left:8px}
+  .mrow select{flex:1;min-width:150px}
+  .mblock{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;background:#10141c}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:600px){.two{grid-template-columns:1fr}.mlabel{min-width:110px}}
+  .stim{display:block;width:100%;max-width:420px;margin:10px auto;background:#0a0d13;border:1px solid var(--line);border-radius:12px;padding:10px;cursor:crosshair}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:320px;margin:10px 0}
+  .cell{height:74px;border:1px dashed #33405a;border-radius:10px;background:#0d1119;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:#aab4c8;cursor:pointer;text-align:center;padding:4px}
+  .cell.filled{border-style:solid;border-color:var(--accent);color:var(--text);background:var(--accent-dim)}
+  .tokens{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .tok{padding:6px 11px;border:1px solid var(--line);border-radius:9px;background:#141a25;cursor:pointer;font-size:13px;color:#cfd6e5}
+  .tok.sel{border-color:var(--accent);color:#fff;background:var(--accent-dim)}
+  .tok.used{opacity:.4;cursor:default}
+  .qblock{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:#10141c}
+  .ctable{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+  .ctable th,.ctable td{border:1px solid var(--line);padding:6px 9px;text-align:left}
+  .ctable th{color:var(--muted);font-weight:500}
+  .badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:1px;border:1px solid #3a4560;color:#9fb2dc}
+  .b-warn{color:var(--warn);border-color:#5a4a22}
+  .b-good{color:var(--good);border-color:#2f4a3c}
+  .b-bad{color:var(--bad);border-color:#5c2f2f}
+  .hyp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:9px 0;background:#10141c}
+  .hyp .k{font-size:12px;color:var(--muted)}
+  .hyp .v{font-size:14.5px;margin:3px 0 4px;font-weight:600}
+  .hyp .e{font-size:12.5px;color:#8b95a8}
+  .note{font-size:12.5px;color:var(--muted);border-left:2px solid #33405a;padding-left:12px;margin:16px 0}
+  details{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#10141c}
+  summary{cursor:pointer;color:var(--muted);font-size:13.5px}
+  .kv{font-size:13px;color:#b9c2d4;margin:4px 0}
+  .kv b{color:var(--text);font-weight:600}
+  .sep{height:1px;background:var(--line);margin:18px 0}
+  .muted{color:var(--muted)}
+  .ok{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">内在认知地图 · v0.1.1</div>
+    <div class="stepinfo" id="stepinfo"></div>
+  </header>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="stage"></div>
+</div>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nowISO=()=>new Date().toISOString();
+function sid(){
+  const d=new Date(), r=Math.random().toString(36).slice(2,6);
+  return 's-'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'-'+r;
+}
+const S={
+  meta:{session_id:sid(),participant_code:'',session_index:1,link_group:null,retest_of:null,
+    form_id:'A',parallel_of:'B',task_order:['A','B','C','D','E','F'],app_version:'0.1.1',
+    started_at:null,ended_at:null,duration_sec:null,language:'zh-CN',completion:'in_progress'},
+  state:{pre:{sleep:null,energy:null,mood:null,motivation:null},post:{energy:null,mood:null},notes:''},
+  start_scene:{id:'scene-1',shown_at:null,shown_ms:10000,
+    items:['台灯','蓝皮书','白杯子','盆栽','地图'],
+    layout_truth:{'台灯':'桌左','蓝皮书':'桌中','白杯子':'桌右','盆栽':'窗台','地图':'墙'},recall_item_id:'F2'},
+  data:{}, layouts:{}, clicks:{}, stepIndex:0, stepStart:0, firstLatency:null, times:{},
+  debrief:{}, report:null, hypotheses:null, map:null
+};
+const STEPS=[
+  {id:'intro',label:'开场'},{id:'practice',label:'界面练习'},{id:'scene',label:'短暂场景'},
+  {id:'A1',label:'想象 1'},{id:'A2',label:'想象 2'},
+  {id:'B1',label:'概念 1'},{id:'B2',label:'概念 2'},{id:'B3',label:'概念 3'},
+  {id:'C1',label:'结构 1'},{id:'C2',label:'结构 2'},
+  {id:'D',label:'结构变化'},{id:'E1',label:'迁移 1'},{id:'E2',label:'迁移 2'},
+  {id:'F1',label:'回忆 1'},{id:'F2',label:'回忆 2'},
+  {id:'end',label:'结束'},{id:'report',label:'报告'}
+];
+/* ---------- 材料 ---------- */
+const SCENES={
+  A:{id:'scene-1',text:'实验台上有三样东西：左边是一盏台灯，中间是一本蓝皮书，右边是一个白杯子。窗台上有一盆植物；墙上挂着一张地图。',
+    items:['台灯','蓝皮书','白杯子','盆栽','地图'],distractors:['键盘','雨伞'],window:'盆栽',wall:'地图',deskCorrect:'a',
+    deskOptions:[['a','台灯、蓝皮书、白杯子'],['b','白杯子、蓝皮书、台灯'],['c','蓝皮书、台灯、白杯子']],
+    layout_truth:{'台灯':'桌左','蓝皮书':'桌中','白杯子':'桌右','盆栽':'窗台','地图':'墙'}},
+  B:{id:'scene-2',text:'实验台上有三样东西：左边是一盏台灯，中间是一本红皮书，右边是一个黄杯子。窗台上有一盆绿植；墙上挂着一张地图。',
+    items:['台灯','红皮书','黄杯子','绿植','地图'],distractors:['键盘','雨伞'],window:'绿植',wall:'地图',deskCorrect:'a',
+    deskOptions:[['a','台灯、红皮书、黄杯子'],['b','黄杯子、红皮书、台灯'],['c','红皮书、台灯、黄杯子']],
+    layout_truth:{'台灯':'桌左','红皮书':'桌中','黄杯子':'桌右','绿植':'窗台','地图':'墙'}}
+};
+const A_PROMPTS={
+  A:{A1:{prompt:'想象一座被浓雾包围的钟楼。',tokens:['钟楼','雾']},
+     A2:{prompt:'想象一条在夜里穿过森林的河。',tokens:['河','森林','夜']}},
+  B:{A1:{prompt:'想象一段你很熟悉的旋律（或者一段声音）。',tokens:[]},
+     A2:{prompt:'想象你把手伸进一盆温水里。',tokens:[]}}
+};
+const F1_PROMPTS={
+  A:'回忆最近一次你学会一个新东西的时刻。',
+  B:'回忆最近一次你被某个想法突然点醒的时刻。'
+};
+const C_FORMS={A:['C1','C2'],B:['C3','C4']};
+const B_CONCEPTS=[
+  {id:'B1',name:'无限',use:'如果这个「无限」再往远处延伸一步，你的表示会怎么变？'},
+  {id:'B2',name:'阻碍',use:'如果这个「阻碍」突然消失了，会怎样？'},
+  {id:'B3',name:'变化',use:'如果变化的速度突然加倍，会怎样？'}
+];
+const MODS=[['visual_object','视觉画面（对象长什么样）'],['visual_spatial','空间位置 / 布局（在哪、怎么排列）'],['auditory','声音（听到或想象的声音）'],['inner_language','内心语言（脑内的词句 / 自言自语）'],['bodily','身体感觉（用力、触感、温度、紧张 / 放松）'],['affect_meaning','情绪 / 感受（你自己的情绪）'],['abstract_meaning','抽象意义（它意味着什么 / 道理）']];
+const FORMS=[['visual','画面 / 图像（对象长什么样）'],['spatial','空间 / 边界（位置、方向、包含）'],['motion','运动 / 力量（看到或想到的东西在动、推拉、被挡住）'],['body','身体感觉（自己身上的用力、触感、温度、紧张 / 放松）'],['emotion','情绪 / 态度（喜欢、害怕、抗拒…）'],['story','故事 / 情节（有角色、有前后）'],['symbol','符号 / 文字（∞、数字、公式、词）'],['logic','逻辑关系（因果、条件、顺序、必然）'],['definition','定义 / 释义（用一句话解释）'],['other','其他'],['none','没有']];
+const PERSPECTIVE=[['observer','像在看一幅画（观察者）'],['first','像自己在场（第一人称）'],['switch','两者切换'],['none','没有视角'],['unsure','不确定']];
+const TEMPORAL=[['static','静止'],['continuous','连续变化'],['fragments','片段'],['none','没有时间感'],['unsure','不确定']];
+const EVI=[['direct','直接体验到的'],['inferred','后来推出来的'],['mixed','混合'],['unsure','说不清']];
+const SCALES={
+  confidence:['置信度','完全是猜的','非常确定'],
+  express:['表达难度','很容易说清','很难说清/说不出来'],
+  clarity:['清晰度 / 强度','很模糊/很弱','很清楚/很强烈'],
+  vivid:['生动度','几乎没有/很淡','非常生动'],
+  sleep:['睡眠','很差/几乎没睡','很好/睡得很足'],
+  energy:['精力','几乎没精力','精力很足'],
+  mood:['情绪','很低落/烦躁','很好/平静'],
+  motivation:['动机','完全不想做','很想做'],
+  effort:['费劲程度','很轻松','非常费劲']
+};
+function C1SVG(){return `<svg viewBox="0 0 200 240" class="stim" id="stim-svg">
+  <text x="44" y="120" font-size="68" text-anchor="middle" fill="#dfe6f2" font-family="serif">氵</text>
+  <text x="126" y="120" font-size="68" text-anchor="middle" fill="#dfe6f2" font-family="serif">木</text>
+  <text x="86" y="212" font-size="54" text-anchor="middle" fill="#dfe6f2" font-family="serif">口</text>
+  </svg>`;}
+function C2SVG(){return `<svg viewBox="0 0 340 240" class="stim" id="stim-svg">
+  <defs><marker id="arrc" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#ff9d9d"/></marker></defs>
+  <circle cx="115" cy="120" r="82" fill="none" stroke="#9fb4ff" stroke-width="3"/>
+  <circle cx="115" cy="120" r="27" fill="none" stroke="#f0c36b" stroke-width="3"/>
+  <rect x="242" y="92" width="58" height="58" rx="6" fill="none" stroke="#7be0b0" stroke-width="3"/>
+  <line x1="242" y1="121" x2="146" y2="121" stroke="#ff9d9d" stroke-width="3" marker-end="url(#arrc)"/>
+  </svg>`;}
+function C3SVG(){return `<svg viewBox="0 0 220 260" class="stim" id="stim-svg">
+  <text x="66" y="70" font-size="48" text-anchor="middle" fill="#dfe6f2" font-family="serif">日</text>
+  <text x="66" y="146" font-size="64" text-anchor="middle" fill="#dfe6f2" font-family="serif">木</text>
+  <text x="66" y="228" font-size="48" text-anchor="middle" fill="#dfe6f2" font-family="serif">口</text>
+  <text x="160" y="146" font-size="64" text-anchor="middle" fill="#dfe6f2" font-family="serif">氵</text>
+  </svg>`;}
+function C4SVG(){return `<svg viewBox="0 0 340 240" class="stim" id="stim-svg">
+  <defs><marker id="arrc4" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#ff9d9d"/></marker></defs>
+  <circle cx="105" cy="140" r="70" fill="none" stroke="#9fb4ff" stroke-width="3"/>
+  <circle cx="105" cy="140" r="22" fill="none" stroke="#f0c36b" stroke-width="3"/>
+  <polygon points="105,42 128,78 82,78" fill="none" stroke="#c9a8ff" stroke-width="3"/>
+  <rect x="230" y="113" width="54" height="54" rx="6" fill="none" stroke="#7be0b0" stroke-width="3"/>
+  <line x1="128" y1="140" x2="228" y2="140" stroke="#ff9d9d" stroke-width="3" marker-end="url(#arrc4)"/>
+  </svg>`;}
+const C_STIM={
+  C1:{kind:'pseudo_glyph',familiarity:{components:5,structure:3},
+    svg:C1SVG,partsPool:['氵','木','口','日','田','亻'],partsCorrect:['氵','木','口'],
+    arrangements:[['左右排列 + 下方一个部件',true],['上下排列',false],['左边 木、右边 氵、上方 口',false],['大框把三个部件都包围起来',false]],
+    q:{
+      part:{q:'下面哪一组部件刚才都出现过？',opts:['氵、木、口','氵、日、口','木、口、田','氵、木、田'],a:0},
+      relation:{q:'木 在 氵 的右边吗？',opts:['是','否','不确定'],a:0},
+      completion:{q:'它最接近哪种构造方式？',opts:['左右排列 + 下方一个部件','上下排列','全包围','左右各一个部件'],a:0},
+      invariance:{q:'下面哪种改动不改变各部件之间的关系？',opts:['换颜色','把 木 和 氵 左右互换','把 口 移到 木 的右边','去掉 口'],a:0}
+    }},
+  C2:{kind:'abstract_geometry',familiarity:{components:2,structure:2},
+    svg:C2SVG,partsPool:['大圆','小圆','方块','三角'],partsCorrect:['大圆','小圆','方块'],
+    arrangements:[['大圆包含小圆；方块在右侧；箭头由方块指向小圆',true],['大圆包含小圆；方块在左侧；箭头由小圆指向方块',false],['小圆包含大圆；方块在右侧；没有箭头',false],['大圆与小圆并排；方块在中间',false]],
+    q:{
+      part:{q:'下面哪一组元素刚才都出现过？',opts:['大圆、小圆、方块','大圆、小圆、三角','大圆、方块、三角','小圆、方块、三角'],a:0},
+      relation:{q:'小圆在大圆里面吗？',opts:['是','否','不确定'],a:0},
+      completion:{q:'箭头的方向是？',opts:['由方块指向小圆','由小圆指向方块','由大圆指向方块','没有箭头'],a:0},
+      invariance:{q:'下面哪种改动不改变这些关系？',opts:['整体平移','把方块移到大圆左侧','把箭头反向','把小圆移到大圆外面'],a:0}
+    }},
+  C3:{kind:'pseudo_glyph_anomalous',familiarity:{components:4,structure:1},
+    svg:C3SVG,partsPool:['氵','木','口','日','田','亻','月','火'],partsCorrect:['氵','木','口','日'],
+    arrangements:[['左边一列：上 日、中 木、下 口；右边 氵',true],['左边 氵；右边一列：上 日、中 木、下 口',false],['四个部件排成一行',false],['大框把四个部件都包围起来',false]],
+    q:{
+      part:{q:'下面哪一组部件刚才都出现过？',opts:['氵、木、口、日','氵、木、口、田','氵、木、日、月','氵、口、日、火'],a:0},
+      relation:{q:'氵 在 木 的右边吗？',opts:['是','否','不确定'],a:0},
+      completion:{q:'如果遮住 日，剩下的结构最像哪种？',opts:['左右结构 + 下方一个部件','上下结构','全包围','独体字'],a:0},
+      invariance:{q:'下面哪种改动不改变各部件之间的关系？',opts:['换颜色','把 氵 移到 木 的左边','把 口 移到 日 的上方','去掉 日'],a:0}
+    }},
+  C4:{kind:'abstract_geometry_anomalous',familiarity:{components:2,structure:1},
+    svg:C4SVG,partsPool:['大圆','小圆','方块','三角','菱形','五边形'],partsCorrect:['大圆','小圆','方块','三角'],
+    arrangements:[['大圆包含小圆；三角在上方；方块在右侧；箭头由小圆指向方块',true],['大圆包含小圆；方块在左侧；三角在下方；箭头由方块指向小圆',false],['小圆包含大圆；方块在右侧；三角在上方；没有箭头',false],['大圆与小圆并排；方块在上方；三角在右侧',false]],
+    q:{
+      part:{q:'下面哪一组元素刚才都出现过？',opts:['大圆、小圆、方块、三角','大圆、小圆、方块、菱形','大圆、小圆、三角、五边形','大圆、方块、三角、菱形'],a:0},
+      relation:{q:'三角在大圆的上方吗？',opts:['是','否','不确定'],a:0},
+      completion:{q:'箭头从哪指向哪？',opts:['由小圆指向方块','由方块指向小圆','由大圆指向方块','没有箭头'],a:0},
+      invariance:{q:'下面哪种改动不改变这些关系？',opts:['整体平移','把三角移到大圆下方','把箭头反向','把小圆移到大圆外面'],a:0}
+    }}
+};
+const D_SVG=`<svg viewBox="0 0 360 230" class="stim" style="cursor:default">
+  <defs><marker id="arrd" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#cfd8ea"/></marker></defs>
+  <rect x="20" y="20" width="170" height="190" rx="12" fill="none" stroke="#9fb4ff" stroke-width="2"/>
+  <text x="34" y="44" fill="#9fb4ff" font-size="14">A</text>
+  <rect x="40" y="58" width="58" height="54" rx="8" fill="none" stroke="#f0c36b" stroke-width="2"/>
+  <text x="69" y="91" text-anchor="middle" fill="#f0c36b" font-size="15">B</text>
+  <rect x="112" y="58" width="58" height="54" rx="8" fill="none" stroke="#7be0b0" stroke-width="2"/>
+  <text x="141" y="91" text-anchor="middle" fill="#7be0b0" font-size="15">C</text>
+  <rect x="190" y="156" width="74" height="54" rx="8" fill="none" stroke="#ff9d9d" stroke-width="2"/>
+  <text x="227" y="189" text-anchor="middle" fill="#ff9d9d" font-size="15">D</text>
+  <line x1="141" y1="112" x2="215" y2="154" stroke="#cfd8ea" stroke-width="2" marker-end="url(#arrd)"/>
+  </svg>`;
+const D_SVG_B=`<svg viewBox="0 0 360 230" class="stim" style="cursor:default">
+  <defs><marker id="arrd2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#cfd8ea"/></marker></defs>
+  <rect x="20" y="20" width="160" height="190" rx="12" fill="none" stroke="#9fb4ff" stroke-width="2"/>
+  <text x="34" y="44" fill="#9fb4ff" font-size="14">A</text>
+  <rect x="42" y="58" width="56" height="50" rx="8" fill="none" stroke="#f0c36b" stroke-width="2"/>
+  <text x="70" y="89" text-anchor="middle" fill="#f0c36b" font-size="15">B</text>
+  <rect x="110" y="58" width="56" height="50" rx="8" fill="none" stroke="#7be0b0" stroke-width="2"/>
+  <text x="138" y="89" text-anchor="middle" fill="#7be0b0" font-size="15">C</text>
+  <rect x="200" y="58" width="62" height="50" rx="8" fill="none" stroke="#ff9d9d" stroke-width="2"/>
+  <text x="231" y="89" text-anchor="middle" fill="#ff9d9d" font-size="15">D</text>
+  <rect x="200" y="108" width="62" height="50" rx="8" fill="none" stroke="#c9a8ff" stroke-width="2"/>
+  <text x="231" y="139" text-anchor="middle" fill="#c9a8ff" font-size="15">E</text>
+  <line x1="166" y1="83" x2="198" y2="83" stroke="#cfd8ea" stroke-width="2" marker-end="url(#arrd2)"/>
+  </svg>`;
+const D_CHANGED=[['none','没有变化'],['contain','包含'],['leftright','左右'],['direction','指向'],['adjacency','邻接'],['unsure','不确定']];
+const D_ACTIONS_A=[
+  {v:'a',t:'换颜色',keep:true},{v:'b',t:'整体平移',keep:true},{v:'c',t:'改名字（A/B/C/D 换名）',keep:true},
+  {v:'d',t:'让 B 和 C 左右互换',keep:false},{v:'e',t:'把 C→D 改成 D→C',keep:false},
+  {v:'f',t:'把 D 放进 A 里',keep:false},{v:'g',t:'去掉 C→D 连线',keep:false}
+];
+const D_FORMS={
+  A:{svg:D_SVG,base:'A 包含 B 和 C；B 在 C 左边；C 指向 D；D 与 A 相邻。',
+    transforms:[
+      {id:'T1',desc:'只把 A、B、C、D 改名为 A′、B′、C′、D′，并换一组颜色。',same:'same',changed:'none'},
+      {id:'T2',desc:'把整个结构向右平移，并放大 1.5 倍。',same:'same',changed:'none'},
+      {id:'T3',desc:'把 C 指向 D 改成 D 指向 C。',same:'different',changed:'direction'},
+      {id:'T4',desc:'把 B 和 C 左右互换位置，其余不变。',same:'different',changed:'leftright'},
+      {id:'T5',desc:'把整个结构左右镜像。',same:null,changed:null}
+    ],actions:D_ACTIONS_A},
+  B:{svg:D_SVG_B,base:'A 包含 B 和 C；B 在 C 左边；C 指向 D；D 与 E 相邻。',
+    transforms:[
+      {id:'T1',desc:'只把 A、B、C、D、E 改名为 A′、B′、C′、D′、E′，并换一组颜色。',same:'same',changed:'none'},
+      {id:'T2',desc:'把整个结构向右平移，并放大 1.5 倍。',same:'same',changed:'none'},
+      {id:'T3',desc:'把 C 指向 D 改成 D 指向 C。',same:'different',changed:'direction'},
+      {id:'T4',desc:'把 B 和 C 左右互换位置，其余不变。',same:'different',changed:'leftright'},
+      {id:'T5',desc:'把 E 移开，使 D 与 E 不再相邻。',same:'different',changed:'adjacency'},
+      {id:'T6',desc:'把整个结构左右镜像。',same:null,changed:null}
+    ],actions:[
+      {v:'a',t:'换颜色',keep:true},{v:'b',t:'整体平移',keep:true},{v:'c',t:'改名字（A/B/C/D/E 换名）',keep:true},
+      {v:'d',t:'让 B 和 C 左右互换',keep:false},{v:'e',t:'把 C→D 改成 D→C',keep:false},
+      {v:'f',t:'把 E 移开',keep:false},{v:'g',t:'把 B 移出 A',keep:false}
+    ]}
+};
+const E_STORY='某项目里有四个角色：总管 A、设计 B、测试 C、交付 D。\n\nA 管理 B 和 C（B、C 是 A 的组员）。流程上先设计、后测试：B 完成后 C 才能开始。C 完成后，把结果交给 D 去交付。\n\nD 不属于 A 的部门，独立在外；但 D 要对外交付，必须得到 A 的批准。第一次审批需要 A 手动处理。';
+const E_TABLE=`<table class="ctable"><tr><th>当前阶段</th><th>条件</th><th>下一步</th></tr>
+<tr><td>设计 B</td><td>—</td><td>B 完成 → 测试 C 可开始</td></tr>
+<tr><td>测试 C</td><td>B 完成</td><td>C 完成 → 结果交给 D</td></tr>
+<tr><td>交付 D</td><td>C 完成</td><td>需要 A 批准</td></tr>
+<tr><td>审批 A</td><td>第一次需人工</td><td>批准后 D 可交付</td></tr>
+<tr><td>交付 D</td><td>A 已批准</td><td>完成</td></tr></table>`;
+const E_SVG=`<svg viewBox="0 0 420 240" class="stim" style="cursor:default">
+  <defs><marker id="arre" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#cfd8ea"/></marker></defs>
+  <rect x="20" y="20" width="240" height="190" rx="14" fill="none" stroke="#9fb4ff" stroke-width="2"/>
+  <text x="34" y="44" fill="#9fb4ff" font-size="14">A 总管</text>
+  <rect x="48" y="70" width="80" height="52" rx="8" fill="none" stroke="#f0c36b" stroke-width="2"/>
+  <text x="88" y="101" text-anchor="middle" fill="#f0c36b" font-size="15">B 设计</text>
+  <rect x="158" y="70" width="80" height="52" rx="8" fill="none" stroke="#7be0b0" stroke-width="2"/>
+  <text x="198" y="101" text-anchor="middle" fill="#7be0b0" font-size="15">C 测试</text>
+  <line x1="128" y1="96" x2="156" y2="96" stroke="#cfd8ea" stroke-width="2" marker-end="url(#arre)"/>
+  <rect x="290" y="130" width="90" height="52" rx="8" fill="none" stroke="#ff9d9d" stroke-width="2"/>
+  <text x="335" y="161" text-anchor="middle" fill="#ff9d9d" font-size="15">D 交付</text>
+  <line x1="238" y1="110" x2="288" y2="140" stroke="#cfd8ea" stroke-width="2" marker-end="url(#arre)"/>
+  <line x1="260" y1="60" x2="300" y2="128" stroke="#f0c36b" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arre)"/>
+  <text x="300" y="54" fill="#f0c36b" font-size="12">A 批准</text>
+  </svg>`;
+const E_MATCH=[
+  ['四个角色相同；A 管理 B 和 C；B 先于 C；C 完成后交 D；D 对外交付需 A 批准；首次批准需人工。',true],
+  ['四个角色相同；B 先于 C；C 后交 D；但 A 不管理 B 和 C。',false],
+  ['四个角色相同；C 先于 B；C 完成后交 D；A 管理 B 和 C；D 需 A 批准；首次人工。',false],
+  ['四个角色相同；A 管理 B 和 C；B 先于 C；C 交 D；D 属于 A；D 交付不需要 A 批准。',false]
+];
+const E_STORY_B='某设备借用流程有五个环节：A 申请、B 审核、C 批准、D 使用、E 归还。\n\n顺序是 A→B→C→D→E；E 归还之后，下一轮又从 A 开始。\n\nD 只有得到 C 的批准后才能开始。第一次使用之前，C 需要人工开启一次。';
+const E_TABLE_B=`<table class="ctable"><tr><th>当前环节</th><th>条件</th><th>下一步</th></tr>
+<tr><td>A 申请</td><td>—</td><td>提交 → B 审核</td></tr>
+<tr><td>B 审核</td><td>A 已提交</td><td>通过 → C 批准</td></tr>
+<tr><td>C 批准</td><td>B 已通过</td><td>批准 → D 可使用</td></tr>
+<tr><td>D 使用</td><td>C 已批准</td><td>使用完 → E 归还</td></tr>
+<tr><td>E 归还</td><td>D 已完成</td><td>归还后 → 下一轮 A</td></tr>
+<tr><td>首次</td><td>C 未开启</td><td>人工开启 C</td></tr></table>`;
+const E_SVG_B=`<svg viewBox="0 0 450 180" class="stim" style="cursor:default">
+  <defs><marker id="arre2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#cfd8ea"/></marker></defs>
+  <rect x="20" y="42" width="68" height="44" rx="8" fill="none" stroke="#9fb4ff" stroke-width="2"/><text x="54" y="69" text-anchor="middle" fill="#9fb4ff" font-size="13">A 申请</text>
+  <rect x="106" y="42" width="68" height="44" rx="8" fill="none" stroke="#f0c36b" stroke-width="2"/><text x="140" y="69" text-anchor="middle" fill="#f0c36b" font-size="13">B 审核</text>
+  <rect x="192" y="42" width="68" height="44" rx="8" fill="none" stroke="#7be0b0" stroke-width="2"/><text x="226" y="69" text-anchor="middle" fill="#7be0b0" font-size="13">C 批准</text>
+  <rect x="278" y="42" width="68" height="44" rx="8" fill="none" stroke="#ff9d9d" stroke-width="2"/><text x="312" y="69" text-anchor="middle" fill="#ff9d9d" font-size="13">D 使用</text>
+  <rect x="364" y="42" width="68" height="44" rx="8" fill="none" stroke="#c9a8ff" stroke-width="2"/><text x="398" y="69" text-anchor="middle" fill="#c9a8ff" font-size="13">E 归还</text>
+  <line x1="88" y1="64" x2="104" y2="64" stroke="#cfd8ea" stroke-width="2" marker-end="url(#arre2)"/>
+  <line x1="174" y1="64" x2="190" y2="64" stroke="#cfd8ea" stroke-width="2" marker-end="url(#arre2)"/>
+  <line x1="260" y1="64" x2="276" y2="64" stroke="#cfd8ea" stroke-width="2" marker-end="url(#arre2)"/>
+  <line x1="346" y1="64" x2="362" y2="64" stroke="#cfd8ea" stroke-width="2" marker-end="url(#arre2)"/>
+  <path d="M398,86 L398,142 L54,142 L54,90" fill="none" stroke="#f0c36b" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arre2)"/>
+  <text x="226" y="160" text-anchor="middle" fill="#f0c36b" font-size="12">下一轮</text>
+  <text x="200" y="28" fill="#f0c36b" font-size="12">首次：人工开启 C</text>
+  </svg>`;
+const E_MATCH_B=[
+  ['五个环节相同；顺序 A→B→C→D→E→A；D 只有在 C 批准后才能开始；首次使用前需人工开启 C。',true],
+  ['五个环节相同；顺序 A→B→C→D→E→A；D 不需要 C 批准。',false],
+  ['五个环节相同；顺序 A→B→D→C→E→A；D 需要 C 批准；首次手动开启 C。',false],
+  ['五个环节相同；顺序 A→B→C→D→E→A；D 需要 C 批准；首次不需要人工开启。',false]
+];
+const E_FORMS={
+  A:{story:E_STORY,table:E_TABLE,svg:E_SVG,match:E_MATCH,
+    comprehension:[
+      {q:'先开始的是 B 还是 C？',opts:[['B','B（设计）先'],['C','C（测试）先'],['same','同时'],['unsure','不确定']],correct:'B'},
+      {q:'D 要对外交付，必须得到谁的批准？',opts:[['A','A'],['B','B'],['C','C'],['none','不需要批准']],correct:'A'},
+      {q:'第一次审批需要人工吗？',opts:[['yes','需要'],['no','不需要'],['unsure','不确定']],correct:'yes'}
+    ],
+    mapLabels:['图里的 C 对应','图里的 D 对应','谁负责批准？'],
+    mapOptions:[['','请选择'],['A','总管 A'],['B','设计 B'],['C','测试 C'],['D','交付 D']],
+    mapCorrect:{C:'C',D:'D',A:'A'},
+    predText:'如果 A 还没有批准，D 能交付吗？'},
+  B:{story:E_STORY_B,table:E_TABLE_B,svg:E_SVG_B,match:E_MATCH_B,
+    comprehension:[
+      {q:'D 使用之前，必须得到谁的批准？',opts:[['A','A'],['B','B'],['C','C'],['E','E']],correct:'C'},
+      {q:'E 归还之后，下一轮从哪里开始？',opts:[['A','A'],['B','B'],['C','C'],['D','D']],correct:'A'},
+      {q:'第一次使用之前，需要人工做什么？',opts:[['openC','人工开启 C'],['openA','人工开启 A'],['none','不需要'],['unsure','不确定']],correct:'openC'}
+    ],
+    mapLabels:['图里的 C 对应','图里的 D 对应','谁负责批准 D 开始？'],
+    mapOptions:[['','请选择'],['A','申请 A'],['B','审核 B'],['C','批准 C'],['D','使用 D'],['E','归还 E']],
+    mapCorrect:{C:'C',D:'D',A:'C'},
+    predText:'如果 C 还没有批准，D 能使用吗？'}
+};
+/* ---------- 小工具 ---------- */
+function R(name,opts){return opts.map(([v,t])=>`<label class="opt"><input type="radio" name="${name}" value="${esc(v)}"><span>${esc(t)}</span></label>`).join('');}
+function CH(name,opts){return opts.map(([v,t])=>`<label class="opt"><input type="checkbox" name="${name}" value="${esc(v)}"><span>${esc(t)}</span></label>`).join('');}
+function SEL(name,opts,def){return `<select name="${esc(name)}" id="${esc(name)}">`+opts.map(([v,t])=>`<option value="${esc(v)}" ${(def!==undefined&&String(def)===String(v))?'selected':''}>${esc(t)}</option>`).join('')+`</select>`;}
+function V(name){
+  const el=document.querySelector('input[name="'+name+'"]:checked');
+  if(el) return el.value;
+  const s=document.getElementById(name);
+  return s && s.tagName==='SELECT' ? s.value : '';
+}
+function VS(name){return $$('input[name="'+name+'"]:checked').map(e=>e.value);}
+function T(id){return (document.getElementById(id)||{}).value||'';}
+function err(m){const e=$('#err'); if(e) e.textContent=m||'';}
+function scale5(name,key){
+  const sc=SCALES[key]||SCALES.confidence;
+  const opts=[['','请选择'],['1','1  '+sc[1]],['2','2'],['3','3  中等'],['4','4'],['5','5  '+sc[2]]];
+  return SEL(name,opts,'')+`<span class="hint-inline">1 = ${esc(sc[1])}；5 = ${esc(sc[2])}</span>`;
+}
+function modBlock(id){
+  let h='<div class="mblock"><div class="qlabel">刚才有没有出现这些？没有就选“没有”（7 项都选一下）</div><div class="hint" style="margin:0 0 6px">清晰度：1 = 很模糊/很弱，5 = 很清楚/很强烈；有体验但说不清请选“有但说不清”。</div><div class="hint" style="margin:0 0 6px">「情绪 / 感受」是你自己的情绪；「抽象意义」是“它意味着什么 / 什么道理”；「视觉画面」是对象长什么样，「空间位置 / 布局」是在哪、怎么排列；「身体感觉」包括自己身上的用力、触感、温度、紧张/放松和动作感。可以同时出现，按实际选。</div>';
+  MODS.forEach(function(m){
+    const opts=[['','请选择'],['no','没有'],['unsure','不确定'],['d','有但说不清'],['1','1 很模糊'],['2','2'],['3','3'],['4','4'],['5','5 很清楚']];
+    h+=`<div class="mrow"><span class="mlabel">${m[1]}</span>${SEL('m-'+id+'-'+m[0],opts,'')}</div>`;
+    if(m[0]==='visual_object'){
+      h+=`<div class="mrow"><span class="mlabel">↳ 稳定度</span>${SEL('ms-'+id,[['','未回答'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5']],'')}</div>`;
+      h+=`<div class="mrow"><span class="mlabel">↳ 细节</span>${SEL('md-'+id,[['','未回答'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5']],'')}</div>`;
+    }
+  });
+  h+='</div>'; return h;
+}
+function collectMods(id){
+  const out={};
+  MODS.forEach(function(m){
+    const k=m[0], v=V('m-'+id+'-'+k);
+    if(!v){out[k]={present:'unknown'};return;}
+    if(v==='no') out[k]={present:'no'};
+    else if(v==='unsure') out[k]={present:'unsure'};
+    else if(v==='d') out[k]={present:'yes',clarity:null,note:'有但说不清'};
+    else out[k]={present:'yes',clarity:Number(v)};
+    if(k==='visual_object'){
+      const st=V('ms-'+id), dt=V('md-'+id);
+      out[k].stability=st?Number(st):null; out[k].detail=dt?Number(dt):null;
+    }
+  });
+  return out;
+}
+function checkMods(id){
+  for(const m of MODS){ if(!V('m-'+id+'-'+m[0])) return false; }
+  return true;
+}
+function firstLatency(){return S.firstLatency===null?null:Math.round(S.firstLatency);}
+/* ---------- 步骤渲染 ---------- */
+function render(){
+  const step=STEPS[S.stepIndex];
+  S.stepStart=Date.now(); S.firstLatency=null;
+  const h=$('#stage');
+  const bar=$('#bar'); if(bar) bar.style.width=Math.round(S.stepIndex/(STEPS.length-1)*100)+'%';
+  const si=$('#stepinfo'); if(si) si.textContent='第 '+(S.stepIndex+1)+' / '+STEPS.length+' 步 · '+step.label;
+  switch(step.id){
+    case 'intro': h.innerHTML=renderIntro(); break;
+    case 'practice': h.innerHTML=renderPractice(); break;
+    case 'scene': h.innerHTML=renderScene(); bindScene(); break;
+    case 'A1': case 'A2': h.innerHTML=renderA(step.id); bindLayout(step.id,A_PROMPTS[S.meta.form_id][step.id].tokens); break;
+    case 'B1': case 'B2': case 'B3': h.innerHTML=renderB(step.id); break;
+    case 'C1': case 'C2': h.innerHTML=renderC(step.id); bindC(step.id); break;
+    case 'D': h.innerHTML=renderD(); break;
+    case 'E1': h.innerHTML=renderE1(); break;
+    case 'E2': h.innerHTML=renderE2(); break;
+    case 'F1': h.innerHTML=renderF1(); break;
+    case 'F2': h.innerHTML=renderF2(); bindLayout('F2',S.start_scene.items); break;
+    case 'end': h.innerHTML=renderEnd(); break;
+    case 'report': h.innerHTML=renderReport(); bindReport(); break;
+  }
+  h.querySelectorAll('input,select,textarea').forEach(function(el){
+    const once=function(){ if(S.firstLatency===null) S.firstLatency=Date.now()-S.stepStart; };
+    el.addEventListener('input',once,{once:true}); el.addEventListener('change',once,{once:true});
+  });
+  window.scrollTo(0,0);
+}
+function next(){
+  const step=STEPS[S.stepIndex];
+  const ok=saveStep(step.id);
+  if(ok===false) return;
+  S.times[step.id]=Math.round((Date.now()-S.stepStart)/1000);
+  S.stepIndex++; render();
+}
+function renderIntro(){
+  return `<h1>内在认知地图</h1>
+  <p class="lead">一个探索性研究：观察你如何体验、如何拆解陌生结构、如何在变化与不同形式之间保持关系。<br>不是诊断、不是人格测验、不是能力排名；没有标准答案。</p>
+  <div class="card">
+    <p style="margin:0 0 8px">全程约 <b>25–45 分钟</b>（A 组约 25–35 分钟；B 组更久）。可以随时停；任何题都可以选「没有 / 不确定 / 跳过」。</p>
+    <ul style="margin:0;padding-left:20px;color:var(--muted);font-size:14px">
+      <li>有些题没有对错，只是记录你实际怎么做的；有些题有对错，但不给分、不排名。</li>
+      <li>所有 1–5 评分：选项里会写明 1 和 5 分别代表什么，中间数字是程度。</li>
+      <li>数据只保存在这台设备上；导出文件可以带到别处分析。</li>
+      <li>请用桌面浏览器；手机未适配。</li>
+    </ul>
+    <div class="sep"></div>
+    <label class="qlabel">被试编号（可留空，如 P01）</label>
+    <input type="text" id="pid" placeholder="P01" style="max-width:220px">
+    <div class="sep"></div>
+    <label class="qlabel">题目组（重测请换一组）</label>
+    <select id="form" style="max-width:480px">
+      <option value="A">A · 标准版（视觉想象 + 3–4 元素结构）</option>
+      <option value="B">B · 反常/进阶版（听觉/身体想象 + 5 元素结构 + 循环；重测用）</option>
+    </select>
+    <div class="hint">A/B 的想象提示和 C/D/E 结构不同，不能直接比分数；同一人重测请选另一组。</div>
+    <div class="sep"></div>
+    ${['sleep','energy','mood','motivation'].map(function(k){
+      const labels={sleep:'睡眠',energy:'精力',mood:'情绪',motivation:'动机'};
+      return `<div class="mrow"><span class="mlabel">${labels[k]}</span>${scale5('st-'+k,k)}</div>`;
+    }).join('')}
+    <div class="sep"></div>
+    <label class="opt" style="margin:0"><input type="checkbox" id="consent"><span>我已了解这是探索性研究，不是诊断；我可以随时停止，数据只保存在本机。</span></label>
+  </div>
+  <div id="err" class="err"></div>
+  <div class="nav"><button class="btn primary" data-next>开始</button></div>`;
+}
+function renderPractice(){
+  return `<h2>先熟悉一下界面</h2><p class="lead">下面只是练习，不计入结果。正式测试里，「没有 / 不确定」永远是合法选项。</p>
+  <div class="card">
+    <p class="qtext">练习 1：你现在能看到屏幕吗？</p>
+    ${R('pr1',[['yes','能'],['no','不能'],['unsure','不确定']])}
+    <p class="qtext" style="margin-top:14px">练习 2：下面哪些是你现在看到的？</p>
+    ${CH('pr2',[['screen','屏幕'],['keyboard','键盘'],['none','不确定']])}
+    <p class="qlabel">练习 3：这个界面读起来有多费劲？</p>
+    ${scale5('pr3','effort')}
+  </div>
+  <div class="nav"><button class="btn primary" data-next>继续</button></div>`;
+}
+function renderScene(){
+  return `<h2>接下来会出现一个短暂场景</h2><p class="lead">请自然观看，不需要做什么；约 10 秒后它会消失。</p>
+  <div class="material" id="scene-box" style="font-size:17px;line-height:2.1">${esc(S.start_scene&&S.start_scene.text?S.start_scene.text:'')}</div>
+  <div class="hint" id="scene-timer">10 秒</div>
+  <div class="nav"><button class="btn primary" data-next id="scene-next" disabled>继续 →</button></div>`;
+}
+let sceneTimer=null;
+function bindScene(){
+  let left=10; const t=$('#scene-timer'), b=$('#scene-next');
+  if(t) t.textContent=left+' 秒';
+  sceneTimer=setInterval(function(){
+    left--; if(t) t.textContent=(left>0?left:0)+' 秒';
+    if(left<=0){ clearInterval(sceneTimer); if(b) b.disabled=false; const box=$('#scene-box'); if(box) box.style.opacity='0'; }
+  },1000);
+}
+function renderA(id){
+  const p=A_PROMPTS[S.meta.form_id][id];
+  return `<h2>自由想象</h2><p class="lead">请让下面这句话在你脑中发生，大约 20 秒。不用努力想清楚；发生了什么就是什么。</p>
+  <div class="card"><p style="font-size:17px;margin:0">${esc(p.prompt)}</p></div>
+  <div class="card">
+    <label class="qlabel">用几个词记下最先出现的东西（可跳过）</label>
+    <textarea id="first-${id}" rows="2"></textarea>
+    <label class="qlabel" style="margin-top:14px">刚才发生了什么？想到什么写什么。不一定是画面，也可以是声音、词语、身体感觉（自己的用力 / 触感 / 温度）、情绪 / 感受、抽象意义（它意味着什么），或者什么都没有。（可跳过）</label>
+    <textarea id="open-${id}" rows="4"></textarea>
+  </div>
+  <div class="card">
+    <p class="qtext">刚才有没有出现任何东西？</p>
+    ${R('any-'+id,[['yes','有'],['no','没有'],['unsure','不确定']])}
+    <div class="qlabel" style="margin-top:10px">如果选“没有”，是真没有，还是出现了但说不清？</div>
+    ${SEL('abs-'+id,[['','不适用'],['no_experience','真的没有'],['noticed_not_expressed','有，但说不清'],['unsure','不确定']],'')}
+  </div>
+  ${modBlock(id)}
+  <div class="card">
+    <div class="mrow"><span class="mlabel">视角</span>${SEL('persp-'+id,PERSPECTIVE,'')}</div>
+    <div class="mrow"><span class="mlabel">时间感</span>${SEL('temp-'+id,TEMPORAL,'')}</div>
+    <div class="mrow"><span class="mlabel">直接体验 / 后来解释</span>${SEL('evi-'+id,EVI,'')}</div>
+    <div class="mrow"><span class="mlabel">置信度 1–5</span>${scale5('conf-'+id,'confidence')}</div>
+    <div class="mrow"><span class="mlabel">表达难度 1–5</span>${scale5('expr-'+id,'express')}</div>
+  </div>
+  ${p.tokens.length?`<details><summary>可选：如果刚才出现了空间布局，把元素摆到 3×3 格子里（没有就跳过）</summary>
+    <div id="layout-${id}"></div>
+  </details>`:''}
+  <div id="err" class="err"></div>
+  <div class="nav"><button class="btn primary" data-next>继续 →</button></div>`;
+}
+function renderB(id){
+  const c=B_CONCEPTS.find(x=>x.id===id);
+  return `<h2>抽象概念：${esc(c.name)}</h2>
+  <div class="card"><p style="font-size:17px;margin:0">如果要把「${esc(c.name)}」讲给一个从没见过这个词的人，你会用什么方式？</p></div>
+  <div class="card">
+    <label class="qlabel">先写下你想到的（可以是画面、场景、动作 / 运动、声音、身体感觉（自己身上的）、故事、符号、逻辑关系；也可以说“我只有定义，没有形象”）</label>
+    <textarea id="open-${id}" rows="5"></textarea>
+    <label class="qlabel" style="margin-top:12px">如果让你画/摆/做给人看，你会画什么、做什么动作？用文字描述一下（可跳过）</label>
+    <textarea id="prod-${id}" rows="3"></textarea>
+  </div>
+  <div class="card">
+    <p class="qtext">${esc(c.use)}</p>
+    <textarea id="use-${id}" rows="3" placeholder="用你刚才的表示推一下"></textarea>
+  </div>
+  <div class="card">
+    <div class="qlabel">你用到了哪些形式？（多选）</div>
+    <div class="hint" style="margin:0 0 8px">「运动 / 力量」是“看到或想到的东西在动、推拉、被挡住”；「身体感觉」是“你自己身上的用力、触感、温度、紧张 / 放松”。两者可以同时选；如果分不清，按你最先想到的那个选。</div>
+    ${CH('forms-'+id,FORMS)}
+    <div class="mrow" style="margin-top:10px"><span class="mlabel">最先出现的形式</span>${SEL('firstform-'+id,[['','请选择']].concat(FORMS),'')}</div>
+    <div class="mrow"><span class="mlabel">有没有换形式</span>${SEL('conv-'+id,[['','请选择'],['none','没有'],['once','1 次'],['multiple','多次']],'')}</div>
+    <div class="mrow"><span class="mlabel">清晰度 / 强度 1–5</span>${scale5('clarity-'+id,'clarity')}</div>
+    <div class="mrow"><span class="mlabel">最接近你理解的形式</span>${SEL('closest-'+id,[['','请选择']].concat(FORMS),'')}</div>
+    <div class="mrow"><span class="mlabel">置信度 1–5</span>${scale5('conf-'+id,'confidence')}</div>
+    <div class="mrow"><span class="mlabel">表达难度 1–5</span>${scale5('expr-'+id,'express')}</div>
+  </div>
+  <div id="err" class="err"></div>
+  <div class="nav"><button class="btn primary" data-next>继续 →</button></div>`;
+}
+function curC(stepId){const arr=C_FORMS[S.meta.form_id]||C_FORMS.A;return arr[stepId==='C1'?0:1];}
+function renderC(id){
+  const stimId=curC(id);
+  const c=C_STIM[stimId];
+  const q=c.q;
+  return `<h2>陌生结构</h2><p class="lead">看下面的图形约 8 秒。看的时候，如果你愿意，可以在图上点一下“第一眼注意到的位置”（可选）。时间到它会消失。</p>
+  <div id="c-view">
+    ${c.svg()}
+    <div class="hint" id="c-timer">8 秒</div>
+  </div>
+  <div id="c-questions" style="display:none">
+    <div class="card">
+      <label class="qlabel">不看原图，用你的话写：第一眼注意到什么？后来你把它拆成了什么、怎么组织起来的？（可跳过）</label>
+      <textarea id="open-${id}" rows="4"></textarea>
+      <label class="qlabel" style="margin-top:10px">想到什么就记什么（可选）</label>
+      <textarea id="think-${id}" rows="2"></textarea>
+    </div>
+    <div class="card">
+      <p class="qtext">第一眼你注意到的是什么？</p>
+      ${R('first-'+id,[['whole','整体'],['part','某个局部（说不出是什么）'],['familiar','一个熟悉的部件（认出了是什么）'],['unsure','说不清'],['other','其他']])}
+      <div class="mrow"><span class="mlabel">拆成几个部分</span>${SEL('decomp-'+id,[['','请选择'],['0','没拆'],['2','2'],['3','3'],['4','4'],['5','5 或更多'],['unsure','说不清']],'')}</div>
+      <label class="qlabel">是怎么拆的？（可跳过）</label><textarea id="decomp-how-${id}" rows="2"></textarea>
+      <p class="qtext" style="margin-top:10px">有没有认出熟悉的部件？</p>
+      ${R('fam-'+id,[['yes','有'],['no','没有'],['unsure','不确定']])}
+      <label class="qlabel">如果有，是哪些？（可跳过）</label><input type="text" id="fam-list-${id}">
+      <p class="qtext" style="margin-top:10px">有没有寻找部件之间的关系？</p>
+      ${R('rel-'+id,[['yes','有'],['no','没有'],['unsure','不确定']])}
+      <div class="qlabel">找的是哪些关系？（多选）</div>
+      <div class="hint" style="margin:0 0 6px">左右 / 上下 = 位置；顺序 = 先后或排列次序；方向 = 箭头 / 朝向；包含 = 套在里面；连接 = 线或接触。可多选。</div>
+      ${CH('reltypes-'+id,[['lr','左右'],['ud','上下'],['contain','包含'],['connect','连接'],['order','顺序'],['direction','方向'],['repeat','重复'],['sym','对称'],['cycle','环'],['other','其他'],['none','没有']])}
+      <p class="qtext" style="margin-top:10px">有没有形成“它是怎么造出来的”规则或假设？</p>
+      ${R('hyp-'+id,[['yes','有'],['no','没有'],['unsure','不确定']])}
+      <label class="qlabel">规则/假设是什么？（可跳过）</label><textarea id="hyp-text-${id}" rows="2"></textarea>
+      <div class="mrow"><span class="mlabel">置信度 1–5</span>${scale5('conf-'+id,'confidence')}</div>
+      <div class="mrow"><span class="mlabel">表达难度 1–5</span>${scale5('expr-'+id,'express')}</div>
+    </div>
+    <div class="card">
+      <h3>把它重新搭出来</h3>
+      <div class="qlabel">刚才出现了哪些部件？（多选）</div>
+      ${CH('parts-'+id,c.partsPool.map(p=>[p,p]))}
+      <div class="mrow" style="margin-top:10px"><span class="mlabel">它们的排列/关系最接近</span>${SEL('arr-'+id,[['','请选择']].concat(c.arrangements.map((a,i)=>[String(i),a[0]])),'')}</div>
+    </div>
+    <div class="card">
+      <h3>几道小检查</h3>
+      ${['part','relation','completion','invariance'].map(function(k){
+        const qq=q[k];
+        return `<div class="qblock"><p class="qtext">${esc(qq.q)}</p>${R('perf-'+id+'-'+k,qq.opts.map((t,i)=>[String(i),t]))}</div>`;
+      }).join('')}
+    </div>
+  </div>
+  <div id="err" class="err"></div>
+  <div class="nav"><button class="btn primary" data-next id="c-next" disabled>继续 →</button></div>`;
+}
+let cTimer=null;
+function bindC(id){
+  let left=8; const t=$('#c-timer'), btn=$('#c-next');
+  const svg=$('#stim-svg');
+  if(svg){
+    svg.addEventListener('click',function(ev){
+      if(S.clicks[id]) return;
+      const r=svg.getBoundingClientRect();
+      const x=Math.round((ev.clientX-r.left)/r.width*1000)/1000, y=Math.round((ev.clientY-r.top)/r.height*1000)/1000;
+      let region='center';
+      if(x<0.33) region='left'; else if(x>0.67) region='right';
+      if(y<0.33) region=region==='center'?'top':region+'-top'; else if(y>0.67) region=region==='center'?'bottom':region+'-bottom';
+      S.clicks[id]={x:x,y:y,region:region};
+      const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      dot.setAttribute('cx',String(ev.clientX-r.left)); dot.setAttribute('cy',String(ev.clientY-r.top));
+      dot.setAttribute('r','6'); dot.setAttribute('fill','#ff8f8f'); dot.setAttribute('opacity','.8');
+      svg.appendChild(dot);
+    });
+  }
+  cTimer=setInterval(function(){
+    left--; if(t) t.textContent=(left>0?left:0)+' 秒';
+    if(left<=0){ clearInterval(cTimer);
+      if(t) t.textContent='时间到';
+      const v=$('#c-view'); if(v) v.style.display='none';
+      const q=$('#c-questions'); if(q) q.style.display='block';
+      if(btn) btn.disabled=false;
+    }
+  },1000);
+}
+function renderD(){
+  const F=D_FORMS[S.meta.form_id]||D_FORMS.A;
+  return `<h2>结构变化与关系保持</h2>
+  <div class="card"><p style="margin:0 0 6px">先看一个结构（示意图 + 关系清单）：</p>
+  ${F.svg}
+  <p style="margin:8px 0 0"><b>关系：</b>${esc(F.base)}</p></div>
+  <p class="lead">下面 ${F.transforms.length} 个改动，请逐个判断：它还是原来的结构吗？哪条关系变了？</p>
+  ${F.transforms.map(function(t){
+    return `<div class="qblock"><div class="qtext"><b>${t.id}</b>：${esc(t.desc)}</div>
+      <div class="qlabel">还是原来的结构吗？</div>${R('d-'+t.id+'-same',[['same','是，同结构'],['different','不是，不同结构'],['unsure','不确定']])}
+      <div class="mrow"><span class="mlabel">哪条关系变了？</span>${SEL('d-'+t.id+'-chg',[['','请选择']].concat(D_CHANGED),'')}</div>
+    </div>`;
+  }).join('')}
+  <div class="card">
+    <h3>哪些改动不改变结构？</h3><div class="qlabel">多选。</div>
+    ${CH('d-keep',F.actions.map(a=>[a.v,a.t]))}
+  </div>
+  <div class="card">
+    <label class="qlabel">你拿什么当“还是原来的结构”的判断标准？（可跳过）</label>
+    <textarea id="d-crit" rows="3"></textarea>
+    <div class="mrow"><span class="mlabel">置信度 1–5</span>${scale5('d-conf','confidence')}</div>
+  </div>
+  <div id="err" class="err"></div>
+  <div class="nav"><button class="btn primary" data-next>继续 →</button></div>`;
+}
+function renderE1(){
+  const E=E_FORMS[S.meta.form_id]||E_FORMS.A;
+  return `<h2>跨表征迁移 · 先学一个结构</h2>
+  <div class="material">${esc(E.story)}</div>
+  <div class="card">
+    <p class="qtext">先确认你读到了：</p>
+    ${E.comprehension.map(function(q,i){return `<div class="qblock"><p class="qtext">${i+1}. ${esc(q.q)}</p>${R('e1-q'+(i+1),q.opts)}</div>`;}).join('')}
+  </div>
+  <div id="err" class="err"></div>
+  <div class="nav"><button class="btn primary" data-next>继续 →</button></div>`;
+}
+function renderE2(){
+  const E=E_FORMS[S.meta.form_id]||E_FORMS.A;
+  return `<h2>跨表征迁移 · 换一种形式</h2>
+  <p class="lead">下面是同一个结构的两种新形式：状态表和关系图。</p>
+  <div class="card"><h3>形式 2 · 状态表</h3>${E.table}</div>
+  <div class="card"><h3>形式 3 · 关系图</h3>${E.svg}</div>
+  <div class="card">
+    <p class="qtext">下面哪段文字和刚才的结构相同？</p>
+    ${R('e2-match',E.match.map((o,i)=>[String(i),o[0]]))}
+  </div>
+  <div class="card">
+    <p class="qtext">把角色对上：</p>
+    <div class="mrow"><span class="mlabel">${esc(E.mapLabels[0])}</span>${SEL('e2-mapC',E.mapOptions,'')}</div>
+    <div class="mrow"><span class="mlabel">${esc(E.mapLabels[1])}</span>${SEL('e2-mapD',E.mapOptions,'')}</div>
+    <div class="mrow"><span class="mlabel">${esc(E.mapLabels[2])}</span>${SEL('e2-mapA',E.mapOptions,'')}</div>
+    <p class="qtext" style="margin-top:10px">${esc(E.predText)}</p>
+    ${R('e2-pred',[['yes','能'],['no','不能'],['unsure','不确定']])}
+  </div>
+  <div class="card">
+    <label class="qlabel">用另一种形式（图/表/流程/故事）把这个结构重新表示一遍（可跳过；这是产出物，会按关系保真人工评分）</label>
+    <textarea id="e2-prod" rows="4"></textarea>
+    <label class="qlabel" style="margin-top:10px">你靠什么判断它们是同一个结构？（可跳过）</label>
+    <textarea id="e2-crit" rows="2"></textarea>
+    <div class="mrow"><span class="mlabel">置信度 1–5</span>${scale5('e2-conf','confidence')}</div>
+  </div>
+  <div id="err" class="err"></div>
+  <div class="nav"><button class="btn primary" data-next>继续 →</button></div>`;
+}
+function renderF1(){
+  const prompt=F1_PROMPTS[S.meta.form_id]||F1_PROMPTS.A;
+  return `<h2>回忆一段真实经历</h2><p class="lead">请回忆“${esc(prompt)}”。不用讲完整，想到什么写什么。任何题都可以跳过。</p>
+  <div class="card">
+    <label class="qlabel">写下你回忆到的（可跳过）</label>
+    <textarea id="open-F1" rows="4"></textarea>
+    <label class="qlabel">最先出现的是什么？</label>
+    ${SEL('f1-first',[['','请选择'],['visual','画面 / 图像'],['sound','声音'],['words','词语 / 句子（脑内语言）'],['body','身体感觉（用力、触感、温度）'],['emotion','情绪 / 感受'],['fact','事实 / 知识（只是知道）'],['unsure','说不清'],['other','其他']],'')}
+    <div class="mrow"><span class="mlabel">还有什么触发了别的？（可跳过）</span><input type="text" id="f1-trigger"></div>
+  </div>
+  ${modBlock('F1')}
+  <div class="card">
+    <div class="mrow"><span class="mlabel">回忆怎么展开的</span>${SEL('f1-order',[['','请选择'],['sequence','按时间顺序'],['assoc','按主题或联想跳'],['fragments','片段'],['unsure','说不清']],'')}</div>
+    <div class="mrow"><span class="mlabel">视角</span>${SEL('f1-persp',PERSPECTIVE,'')}</div>
+    <div class="mrow"><span class="mlabel">“重新经历”还是“知道发生过”</span>${SEL('f1-relive',[['','请选择'],['1','1 只是知道'],['2','2'],['3','3'],['4','4'],['5','5 像重新经历']],'')}<span class="hint-inline">1 = 只是知道发生过；5 = 像重新经历</span></div>
+    <div class="mrow"><span class="mlabel">生动度 1–5</span>${scale5('f1-vivid','vivid')}</div>
+    <div class="mrow"><span class="mlabel">置信度 1–5</span>${scale5('f1-conf','confidence')}</div>
+    <div class="mrow"><span class="mlabel">表达难度 1–5</span>${scale5('f1-expr','express')}</div>
+  </div>
+  <div id="err" class="err"></div>
+  <div class="nav"><button class="btn primary" data-next>继续 →</button></div>`;
+}
+function renderF2(){
+  const sc=S.start_scene;
+  const items=sc.items.concat(sc.distractors);
+  const itemOpts=items.map(x=>[x,x]);
+  const detailOpts=[['','请选择']].concat(sc.items.map(x=>[x,x]),[['unsure','不确定']]);
+  const deskOpts=[['','请选择']].concat(sc.deskOptions.map(x=>[x[0],x[1]]),[['unsure','不确定']]);
+  return `<h2>回忆最开始看到的场景</h2><p class="lead">不回头看，只凭记忆回答。有些细节可能记不清，很正常。</p>
+  <div class="card">
+    <p class="qtext">那个场景里出现过哪些东西？（多选）</p>
+    ${CH('f2-items',itemOpts)}
+    <div class="mrow" style="margin-top:10px"><span class="mlabel">窗台上是什么？</span>${SEL('f2-window',detailOpts,'')}</div>
+    <div class="mrow"><span class="mlabel">墙上是什么？</span>${SEL('f2-wall',detailOpts,'')}</div>
+    <div class="mrow"><span class="mlabel">桌上从左到右</span>${SEL('f2-desk',deskOpts,'')}</div>
+  </div>
+  <details><summary>可选：把记得的东西摆到 3×3 格子里（记不清就跳过）</summary><div id="layout-F2"></div></details>
+  <div class="card">
+    <div class="mrow"><span class="mlabel">回忆的画面/感觉有多生动 1–5</span>${scale5('f2-vivid','vivid')}</div>
+    <div class="mrow"><span class="mlabel">你有多确定 1–5</span>${scale5('f2-conf','confidence')}</div>
+    <div class="mrow"><span class="mlabel">“重新看到”还是“知道” 1–5</span>${SEL('f2-relive',[['','请选择'],['1','1 只是知道'],['2','2'],['3','3'],['4','4'],['5','5 像重新看到']],'')}<span class="hint-inline">1 = 只是知道；5 = 像重新看到</span></div>
+  </div>
+  <div id="err" class="err"></div>
+  <div class="nav"><button class="btn primary" data-next>继续 →</button></div>`;
+}
+function renderEnd(){
+  return `<h2>快结束了</h2><p class="lead">最后几个问题只用来改进测试，不计入结果。</p>
+  <div class="card">
+    <label class="qlabel">哪一步你最难描述？</label><textarea id="deb1" rows="2"></textarea>
+    <label class="qlabel">有没有哪道题你觉得问得怪？</label><textarea id="deb2" rows="2"></textarea>
+    <label class="qlabel">如果改一样东西，你改什么？</label><textarea id="deb3" rows="2"></textarea>
+    <div class="mrow" style="margin-top:10px"><span class="mlabel">测试后精力 1–5</span>${scale5('post-energy','energy')}</div>
+    <div class="mrow"><span class="mlabel">测试后情绪 1–5</span>${scale5('post-mood','mood')}</div>
+  </div>
+  <div id="err" class="err"></div>
+  <div class="nav"><button class="btn primary" data-next>生成报告 →</button></div>`;
+}
+/* ---------- 布局摆放 ---------- */
+function layoutBox(id,tokens){
+  return `<div class="tokens" id="tok-${id}">`+tokens.map((t,i)=>`<span class="tok" data-tok="${esc(t)}">${esc(t)}</span>`).join('')+`</div>
+  <div class="grid" id="grid-${id}">`+Array.from({length:9},(_,i)=>`<div class="cell" data-cell="${i}"></div>`).join('')+`</div>
+  <div class="hint">点一个词，再点一个格子；再点格子里的词可移除。</div>`;
+}
+function bindLayout(id,tokens){
+  const host=document.getElementById('layout-'+id); if(!host) return;
+  host.innerHTML=layoutBox(id,tokens);
+  let sel=null; const L=S.layouts[id]||{};
+  const draw=function(){
+    $$('#grid-'+id+' .cell').forEach(function(c){
+      const idx=c.getAttribute('data-cell'); const t=L[idx];
+      c.textContent=t||''; c.classList.toggle('filled',!!t);
+    });
+    $$('#tok-'+id+' .tok').forEach(function(t){ t.classList.toggle('used',Object.values(L).indexOf(t.getAttribute('data-tok'))>=0); });
+  };
+  host.querySelectorAll('.tok').forEach(function(t){
+    t.addEventListener('click',function(){ sel=t.getAttribute('data-tok'); $$('#tok-'+id+' .tok').forEach(x=>x.classList.remove('sel')); t.classList.add('sel'); });
+  });
+  host.querySelectorAll('.cell').forEach(function(c){
+    c.addEventListener('click',function(){
+      const idx=c.getAttribute('data-cell');
+      if(L[idx]){ delete L[idx]; }
+      else if(sel){ for(const k in L){ if(L[k]===sel) delete L[k]; } L[idx]=sel; }
+      S.layouts[id]=L; draw();
+    });
+  });
+  draw();
+}
+/* ---------- 收集/保存 ---------- */
+function saveStep(id){
+  switch(id){
+    case 'intro': {
+      if(!$('#consent').checked){ err('请先勾选知情同意。'); return false; }
+      const vals=['sleep','energy','mood','motivation'].map(k=>V('st-'+k));
+      if(vals.some(v=>!v)){ err('把四项状态都选一下。'); return false; }
+      S.meta.participant_code=$('#pid').value.trim();
+      const form=V('form')||'A';
+      S.meta.form_id=form;
+      S.meta.parallel_of=(form==='A'?'B':'A');
+      S.start_scene=Object.assign({},SCENES[form]||SCENES.A,{shown_at:null,shown_ms:10000});
+      S.meta.link_group=S.meta.participant_code||S.meta.session_id;
+      S.meta.started_at=nowISO();
+      S.state.pre={sleep:+vals[0],energy:+vals[1],mood:+vals[2],motivation:+vals[3]};
+      return true;
+    }
+    case 'practice': return true;
+    case 'scene': S.start_scene.shown_at=nowISO(); return true;
+    case 'A1': case 'A2': {
+      const d=A_PROMPTS[S.meta.form_id][id];
+      if(!V('any-'+id)){ err('先回答：刚才有没有出现任何东西？'); return false; }
+      if(!checkMods(id)){ err('把 7 项模态都选一下（没有就选“没有”）。'); return false; }
+      const persp=V('persp-'+id), temp=V('temp-'+id), evi=V('evi-'+id), conf=V('conf-'+id), expr=V('expr-'+id);
+      if(!persp||!temp||!evi||!conf||!expr){ err('视角、时间感、体验/解释、置信、表达难度都选一下。'); return false; }
+      const any=V('any-'+id);
+      const absence=any==='no'?(V('abs-'+id)||'unknown'):'none';
+      S.data[id]={item_id:id,task:'A',form_id:S.meta.form_id,stimulus_id:id,prompt:d.prompt,
+        behavior:{first_response_latency_ms:firstLatency(),open_time_ms:Math.round((Date.now()-S.stepStart)/1000)},
+        raw:{first:T('first-'+id),open:T('open-'+id)},
+        structured:{any_experience:any,modalities:collectMods(id),perspective:persp,temporal:temp,
+          experience_vs_interpretation:evi,absence_type:absence,confidence:+conf,expressibility:{difficulty:+expr}},
+        artifacts:{layout:S.layouts[id]||null},
+        appraisal:{noticed:'unknown',expressed:'unknown',accuracy:'not_applicable',absence_type:absence}};
+      return true;
+    }
+    case 'B1': case 'B2': case 'B3': {
+      const c=B_CONCEPTS.find(x=>x.id===id);
+      if(!T('open-'+id)){ err('写一点你想到的；如果没有形象，写“没有形象，只有定义”也可以。'); return false; }
+      const forms=VS('forms-'+id), firstform=V('firstform-'+id), conv=V('conv-'+id), clarity=V('clarity-'+id), closest=V('closest-'+id), conf=V('conf-'+id), expr=V('expr-'+id);
+      if(!forms.length){ err('至少选一个用到的形式（没有就选“没有”）。'); return false; }
+      if(!firstform||!conv||!clarity||!closest||!conf||!expr){ err('形式相关的那几项都选一下。'); return false; }
+      S.data[id]={item_id:id,task:'B',concept:c.name,raw:{open:T('open-'+id),production:T('prod-'+id),prediction:T('use-'+id)},
+        behavior:{first_response_latency_ms:firstLatency()},
+        structured:{forms:forms,first_form:firstform,conversion:conv,clarity:+clarity,closest_form:closest,
+          confidence:+conf,expressibility:{difficulty:+expr}},
+        appraisal:{noticed:'unknown',expressed:'unknown',accuracy:'not_applicable',absence_type:'none'}};
+      return true;
+    }
+    case 'C1': case 'C2': {
+      const stimId=curC(id);
+      const c=C_STIM[stimId];
+      if(!V('first-'+id)){ err('先回答：第一眼注意到的是什么？'); return false; }
+      if(!V('decomp-'+id)||!V('fam-'+id)||!V('rel-'+id)||!V('hyp-'+id)){ err('把“拆成几部分 / 认出熟悉部件 / 找关系 / 形成假设”几题选一下。'); return false; }
+      if(!V('conf-'+id)||!V('expr-'+id)){ err('置信度和表达难度选一下。'); return false; }
+      const parts=VS('parts-'+id), arr=V('arr-'+id);
+      if(!parts.length||arr===''){ err('把“重新搭出来”的部件和排列选一下。'); return false; }
+      const perf={};
+      ['part','relation','completion','invariance'].forEach(function(k){
+        const sel=V('perf-'+id+'-'+k);
+        perf[k]={choice:sel,correct:(sel!==''&&Number(sel)===c.q[k].a)};
+      });
+      if(Object.values(perf).some(x=>x.choice==='')){ err('四道小检查都选一下。'); return false; }
+      const exp_accuracy = [perf.part.correct,perf.relation.correct,perf.completion.correct,perf.invariance.correct].filter(Boolean).length;
+      S.data[id]={item_id:id,task:'C',form_id:S.meta.form_id,stimulus_id:stimId,kind:c.kind,
+        behavior:{first_click:S.clicks[id]||null,view_ms:8000,first_response_latency_ms:firstLatency()},
+        raw:{open:T('open-'+id),think_aloud:T('think-'+id)},
+        structured:{first_notice:V('first-'+id),decomposed:{count:V('decomp-'+id),how:T('decomp-how-'+id)},
+          familiar_parts:{yes:V('fam-'+id),list:T('fam-list-'+id)},relations_sought:{yes:V('rel-'+id),types:VS('reltypes-'+id)},
+          hypothesis:{yes:V('hyp-'+id),text:T('hyp-text-'+id)},confidence:+V('conf-'+id),expressibility:{difficulty:+V('expr-'+id)}},
+        artifacts:{reconstruction:{parts_selected:parts,arrangement:arr,parts_correct:c.partsCorrect}},
+        performance:perf,
+        appraisal:{noticed:'unknown',expressed:'unknown',accuracy:'unknown',absence_type:'none'},
+        notes:'E3 表现题正确 '+exp_accuracy+'/4；开放文本待人工编码。'};
+      return true;
+    }
+    case 'D': {
+      const F=D_FORMS[S.meta.form_id]||D_FORMS.A;
+      const ts={}; let missing=false;
+      F.transforms.forEach(function(t){
+        const s=V('d-'+t.id+'-same'), ch=V('d-'+t.id+'-chg');
+        if(!s||!ch) missing=true;
+        ts[t.id]={same:s,changed:ch};
+      });
+      if(missing){ err(F.transforms.length+' 个改动都选一下“同/不同”和“哪条关系变了”。'); return false; }
+      const keep=VS('d-keep');
+      if(!keep.length){ err('“哪些改动不改变结构”至少选一个。'); return false; }
+      if(!V('d-conf')){ err('置信度选一下。'); return false; }
+      let sameOk=0, chgOk=0, scored=0;
+      F.transforms.forEach(function(t){
+        if(t.same===null) return;
+        scored++; if(ts[t.id].same===t.same) sameOk++;
+        if(ts[t.id].changed===t.changed) chgOk++;
+      });
+      const keepSet=keep.slice().sort().join(',');
+      const actionOk=(keepSet==='a,b,c');
+      S.data.D={item_id:'D',task:'D',form_id:S.meta.form_id,structure_id:S.meta.form_id,raw:{criterion:T('d-crit')},
+        structured:{transforms:ts,action_invariance:keep,criterion:T('d-crit'),confidence:+V('d-conf')},
+        performance:{same_correct:sameOk,changed_correct:chgOk,scored:scored,action_correct:actionOk,
+          correct:sameOk+chgOk+(actionOk?1:0),total:scored*2+1},
+        notes:'镜像题为判据探针，不纳入计分；操作题保持结构应为 a,b,c。'};
+      return true;
+    }
+    case 'E1': {
+      const E=E_FORMS[S.meta.form_id]||E_FORMS.A;
+      const perf={}; let missing=false;
+      E.comprehension.forEach(function(q,i){const sel=V('e1-q'+(i+1)); if(!sel) missing=true; perf['q'+(i+1)]={choice:sel,correct:sel===q.correct};});
+      if(missing){ err('三道理解检查都选一下。'); return false; }
+      S.data.E1={item_id:'E1',task:'E',form_id:S.meta.form_id,structure_id:S.meta.form_id,part:'learn',raw:{story:E.story},
+        performance:perf,notes:'学习检查；答错不等于迁移失败。'};
+      return true;
+    }
+    case 'E2': {
+      const E=E_FORMS[S.meta.form_id]||E_FORMS.A;
+      if(!V('e2-match')||!V('e2-pred')){ err('同构选择和预测题选一下。'); return false; }
+      const mc=V('e2-mapC'),md=V('e2-mapD'),ma=V('e2-mapA');
+      if(!mc||!md||!ma){ err('三个角色映射都选一下。'); return false; }
+      if(!V('e2-conf')){ err('置信度选一下。'); return false; }
+      const m=V('e2-match'),p=V('e2-pred');
+      const mapOk=(mc===E.mapCorrect.C&&md===E.mapCorrect.D&&ma===E.mapCorrect.A);
+      S.data.E2={item_id:'E2',task:'E',form_id:S.meta.form_id,structure_id:S.meta.form_id,part:'transfer',
+        raw:{production:T('e2-prod'),criterion:T('e2-crit')},
+        structured:{matching:Number(m),mapping:{C:mc,D:md,approver:ma},prediction:p,
+          production:T('e2-prod'),criterion:T('e2-crit'),confidence:+V('e2-conf')},
+        performance:{match_correct:(Number(m)===0),map_correct:mapOk,pred_correct:(p==='no'),
+          correct:(Number(m)===0?1:0)+(mapOk?1:0)+(p==='no'?1:0),total:3},
+        notes:'产出物（跨表征重写）需按关系保真人工评分。'};
+      return true;
+    }
+    case 'F1': {
+      if(!checkMods('F1')){ err('把 7 项模态都选一下（没有就选“没有”）。'); return false; }
+      const first=V('f1-first'),order=V('f1-order'),persp=V('f1-persp'),relive=V('f1-relive'),vivid=V('f1-vivid'),conf=V('f1-conf'),expr=V('f1-expr');
+      if(!first||!order||!persp||!relive||!vivid||!conf||!expr){ err('把模态后的几项都选一下。'); return false; }
+      S.data.F1={item_id:'F1',task:'F',form_id:S.meta.form_id,part:'real_recall',prompt:F1_PROMPTS[S.meta.form_id]||F1_PROMPTS.A,raw:{open:T('open-F1'),trigger:T('f1-trigger')},
+        structured:{first_form:first,modalities:collectMods('F1'),temporal_order:order,perspective:persp,
+          relive:+relive,vividness:+vivid,confidence:+conf,expressibility:{difficulty:+expr}}};
+      return true;
+    }
+    case 'F2': {
+      const items=VS('f2-items');
+      if(!items.length){ err('至少选一个你记得出现过的东西（记不清可以选“不确定”？这里没有；请凭记忆选）。'); return false; }
+      if(!V('f2-window')||!V('f2-wall')||!V('f2-desk')){ err('窗台、墙上、桌上三个问题都选一下。'); return false; }
+      if(!V('f2-vivid')||!V('f2-conf')||!V('f2-relive')){ err('生动度、置信、重历程度选一下。'); return false; }
+      const sc=S.start_scene;
+      const truthItems=sc.items;
+      const correctItems=items.filter(x=>truthItems.indexOf(x)>=0).length;
+      const wrongItems=items.filter(x=>truthItems.indexOf(x)<0).length;
+      const w=V('f2-window'),w2=V('f2-wall'),dk=V('f2-desk');
+      const detailOk=(w===sc.window?1:0)+(w2===sc.wall?1:0)+(dk===sc.deskCorrect?1:0);
+      S.data.F2={item_id:'F2',task:'F',form_id:S.meta.form_id,scene_id:sc.id,part:'controlled_recall',
+        raw:{},
+        structured:{items_selected:items,window:w,wall:w2,desk_order:dk,layout:S.layouts.F2||null,
+          vividness:+V('f2-vivid'),confidence:+V('f2-conf'),relive:+V('f2-relive')},
+        performance:{items_correct:correctItems,items_wrong:wrongItems,details_correct:detailOk,
+          accuracy:correctItems+detailOk,total:truthItems.length+3},
+        notes:'受控场景回忆：正确物品 '+correctItems+'/'+truthItems.length+'，误选 '+wrongItems+'，细节 '+detailOk+'/3。'};
+      return true;
+    }
+    case 'end': {
+      S.debrief={q1:T('deb1'),q2:T('deb2'),q3:T('deb3')};
+      S.state.post={energy:+V('post-energy')||null,mood:+V('post-mood')||null};
+      buildReport();
+      return true;
+    }
+    case 'report': return true;
+  }
+}
+/* ---------- 假设/报告/导出 ---------- */
+function modalCount(key){
+  const items=[S.data.A1,S.data.A2,S.data.F1].filter(Boolean);
+  let yes=0,no=0,unsure=0,unans=0;
+  items.forEach(function(it){
+    const m=it.structured&&it.structured.modalities?it.structured.modalities[key]:null;
+    if(!m){unans++;return;}
+    if(m.present==='yes') yes++; else if(m.present==='no') no++; else if(m.present==='unsure') unsure++; else unans++;
+  });
+  return {yes:yes,no:no,unsure:unsure,unans:unans,items:items.length};
+}
+function buildReport(){
+  const H=[];
+  const push=function(id,construct,layer,claim,evidence,status,conditions,uncertainty,alternatives,hasNonSelf){
+    H.push({id:id,construct:construct,layer:layer,claim:claim,evidence:evidence,
+      support_count:evidence.filter(e=>e.direction==='supports').length,
+      contradict_count:evidence.filter(e=>e.direction==='contradicts').length,
+      repeat_count:evidence.length,evidence_types:Array.from(new Set(evidence.map(e=>e.evidence_type))),
+      has_non_self_report:!!hasNonSelf,status:status,conditions:conditions,uncertainty:uncertainty,
+      alternatives:alternatives,updated_at:nowISO()});
+  };
+  // 模态
+  const MODN={visual_object:'视觉-对象意象',visual_spatial:'视觉-空间意象',auditory:'听觉',inner_language:'内心语言',bodily:'身体感觉',affect_meaning:'情绪/感受',abstract_meaning:'抽象意义'};
+  Object.keys(MODN).forEach(function(k){
+    const c=modalCount(k);
+    if(c.items===0) return;
+    let status='to_verify';
+    if(c.yes>=2) status='initial_tendency';
+    else if(c.yes===1) status='single_observation';
+    const ev=[];
+    [S.data.A1,S.data.A2,S.data.F1].forEach(function(it){
+      if(!it) return;
+      const m=it.structured&&it.structured.modalities?it.structured.modalities[k]:null;
+      if(!m) return;
+      ev.push({task:'A/F',item:it.item_id,kind:'self_report',evidence_type:'E2',
+        direction:(m.present==='yes'?'supports':'neutral'),strength:'weak',
+        note:'present='+m.present});
+    });
+    push('H-'+k, k, 'phenomenal', '在 A1/A2/F1 三个条目中，报告“'+MODN[k]+'”出现 '+c.yes+' 次（没有 '+c.no+'，不确定 '+c.unsure+'，未答 '+c.unans+'）。',
+      ev, status,['自由想象/回忆','本次状态'],'high',['未报告可能是没有、没注意、或说不清','可能受提问方式/当前状态影响；不能直接当缺陷'],false);
+  });
+  // 结构表现
+  const c1=S.data.C1||{}, c2=S.data.C2||{}, d=S.data.D||{}, e2=S.data.E2||{};
+  let correct=0,total=0;
+  [c1,c2].forEach(function(it){ if(it.performance){ ['part','relation','completion','invariance'].forEach(function(k){ total++; if(it.performance[k].correct) correct++; }); } });
+  if(d.performance){ correct+=d.performance.correct; total+=d.performance.total; }
+  if(e2.performance){ correct+=e2.performance.correct; total+=e2.performance.total; }
+  const sev=[];
+  if(c1.performance||c2.performance) sev.push({task:'C',item:'C1,C2',kind:'performance',evidence_type:'E3',direction:'supports',strength:'moderate',note:'有真值；未控制先验知识/状态'});
+  if(d.performance) sev.push({task:'D',item:'D',kind:'performance',evidence_type:'E3',direction:'supports',strength:'moderate',note:'同/异+关系变化+操作'});
+  if(e2.performance) sev.push({task:'E',item:'E2',kind:'performance',evidence_type:'E3',direction:'supports',strength:'moderate',note:'匹配+映射+预测'});
+  push('H-structure','relational_structure_sensitivity','processing',
+    'C/D/E 的结构任务合计答对 '+correct+' / '+total+' 项（单次测试）。',
+    sev,
+    'to_verify',['虚构结构','首次接触','本次状态'],'medium',['先验知识/工作记忆','题目难度差异','操作熟悉度'],true);
+  // 回忆校准
+  if(S.data.F2){
+    const f=S.data.F2; const acc=f.performance.accuracy+'/'+f.performance.total;
+    const hiConf=f.structured.confidence>=4;
+    push('H-memory','controlled_recall','metacognition',
+      '受控场景回忆准确率 '+acc+'；自评置信 '+f.structured.confidence+'/5；生动度 '+f.structured.vividness+'/5。',
+      [{task:'F',item:'F2',kind:'performance',evidence_type:'E3',direction:'supports',strength:'moderate',note:'与自评对照'},{task:'F',item:'F2',kind:'self_report',evidence_type:'E2',direction:'neutral',strength:'weak',note:'置信/生动度'}],
+      'to_verify',['中性场景','10 秒呈现'],'medium',['呈现时长','注意力状态','场景难度'],true);
+  }
+  // 视角/时间一致性
+  const pItems=[S.data.A1,S.data.A2,S.data.F1].filter(Boolean).filter(function(it){return it.structured&&it.structured.perspective;});
+  if(pItems.length){
+    const uniq=Array.from(new Set(pItems.map(function(it){return it.structured.perspective;})));
+    const sameCnt=Math.max.apply(null,uniq.map(function(u){return pItems.filter(function(it){return it.structured.perspective===u;}).length;}));
+    const pstatus=sameCnt>=2?'initial_tendency':'single_observation';
+    const pev=pItems.map(function(it){return {task:'A/F',item:it.item_id,kind:'self_report',evidence_type:'E2',direction:'supports',strength:'weak',note:'perspective='+it.structured.perspective};});
+    push('H-perspective','perspective','phenomenal','A1/A2/F1 报告的视角：'+uniq.join('、')+'（最多 '+sameCnt+'/'+pItems.length+' 一致）。',
+      pev, pstatus,['现象层','本次状态'],'high',['题目理解差异'],false);
+  }
+  S.hypotheses=H;
+  S.map={layers:{
+    phenomenal:H.filter(h=>h.layer==='phenomenal').map(h=>({construct:h.construct,status:h.status,evidence_refs:h.evidence.map(e=>e.item)})),
+    processing:H.filter(h=>h.layer==='processing').map(h=>({construct:h.construct,status:h.status,evidence_refs:h.evidence.map(e=>e.item)})),
+    knowledge:[],metacognition:H.filter(h=>h.layer==='metacognition').map(h=>({construct:h.construct,status:h.status,evidence_refs:h.evidence.map(e=>e.item)})),
+    state:[]
+  },cross_links:[]};
+  // 报告 sections（自动初稿）
+  const sections=[];
+  const mcnt=Object.keys(MODN).map(k=>{const c=modalCount(k);return c.yes>0?MODN[k]+'（'+c.yes+'/'+c.items+'）':null;}).filter(Boolean);
+  sections.push({id:'experience',title:'你报告的经验',items:[
+    '在 A1、A2、F1 里，报告出现过的模态：'+(mcnt.length?mcnt.join('、'):'没有报告任何模态')+'。',
+    '注意：这只代表“报告”，不代表“完全没有”；「没有」与「有但说不清」已分开记录。',
+    '原话摘录（A1）：'+(S.data.A1&&S.data.A1.raw.open?S.data.A1.raw.open:'（未写）')
+  ]});
+  sections.push({id:'structure',title:'你在陌生结构里的做法',items:[
+    'C1/C2：首眼、拆分、找关系、假设、重建；表现题合计 '+([c1,c2].reduce(function(a,it){return a+(it.performance?['part','relation','completion','invariance'].filter(k=>it.performance[k].correct).length:0);},0))+'/8 项正确。',
+    '重建：C1 选中部件 '+(c1.artifacts?c1.artifacts.reconstruction.parts_selected.join('、'):'—')+'；C2 '+(c2.artifacts?c2.artifacts.reconstruction.parts_selected.join('、'):'—')+'。',
+    'D：同/异判断 '+(!d.performance?'—':(d.performance.same_correct+'/'+d.performance.scored))+'，关系变化判断 '+(!d.performance?'—':(d.performance.changed_correct+'/'+d.performance.scored))+'，操作题 '+(!d.performance?'—':(d.performance.action_correct?'正确':'未全对'))+'。',
+    '原话摘录（C1）：'+(c1.raw&&c1.raw.open?c1.raw.open:'（未写）')
+  ]});
+  sections.push({id:'invariance_transfer',title:'不变性与迁移',items:[
+    'D 的判据（自评）：'+(d.structured&&d.structured.criterion?d.structured.criterion:'（未写）'),
+    'E2：同构选择 '+(e2.performance&&e2.performance.match_correct?'正确':'错误')+'；映射 '+(e2.performance&&e2.performance.map_correct?'正确':'未全对')+'；预测 '+(e2.performance&&e2.performance.pred_correct?'正确':'错误')+'。',
+    'E2 的产出物（跨表征重写）未自动评分，待人工/盲评。'
+  ]});
+  const forms={}; [S.data.B1,S.data.B2,S.data.B3].filter(Boolean).forEach(function(it){ (it.structured.forms||[]).forEach(f=>forms[f]=(forms[f]||0)+1); });
+  sections.push({id:'imagery_forms',title:'抽象概念的形式',items:[
+    '无限/阻碍/变化 用到的形式：'+(Object.keys(forms).length?Object.entries(forms).map(([k,v])=>({visual:'画面/图像',spatial:'空间/边界',motion:'运动/力量',body:'身体感觉',emotion:'情绪/态度',story:'故事/情节',symbol:'符号/文字',logic:'逻辑关系',definition:'定义/释义',other:'其他',none:'没有'}[k]||k)+'×'+v).join('、'):'未记录')+'。',
+    '原话摘录（B1）：'+(S.data.B1&&S.data.B1.raw.open?S.data.B1.raw.open:'（未写）'),
+    '注意：三个概念分别被“关注”空间/身体/变化，但不预设它们应该引出什么形式；这里是实际报告。'
+  ]});
+  if(S.data.F1||S.data.F2){
+    sections.push({id:'memory_perspective',title:'回忆与视角',items:[
+      'F1 视角：'+(S.data.F1?S.data.F1.structured.perspective:'—')+'；组织方式：'+(S.data.F1?S.data.F1.structured.temporal_order:'—')+'。',
+      'F2 受控回忆：'+(S.data.F2?('正确 '+S.data.F2.performance.items_correct+'/5，误选 '+S.data.F2.performance.items_wrong+'，细节 '+S.data.F2.performance.details_correct+'/3；置信 '+S.data.F2.structured.confidence+'/5，生动度 '+S.data.F2.structured.vividness+'/5'):'—')+'。',
+      '生动度/置信与准确率可能不一致；不要用“感觉清楚”替代“记得准”。'
+    ]});
+  }
+  sections.push({id:'uncertainty',title:'一致性、反例与不确定',items:[
+    '本次只有一次 session，所有“倾向”最多到 initial_tendency / to_verify；没有 repeated_pattern。',
+    '每条假设见下方证据表；单次观察不能当稳定特征。',
+    '开放文本、判据、生成题均未自动编码；人工复核前请把它们当原始材料。'
+  ]});
+  sections.push({id:'limits',title:'这张图不能说明什么',items:[
+    '不是诊断、人格、智力、能力排名、学习风格或稳定特质。',
+    '不是大脑机制的证据。',
+    '未报告不等于没有；没有画面不是缺陷。',
+    '本版仍以图形/结构题为主：C/D/E 是图形或结构题，F2 是视觉场景；A 组 A1/A2 是视觉场景，B 组是听觉/身体；听觉、身体、情绪、纯语言仍没有完整对等任务。因此“视觉-空间为主”不能当成通道强弱比较或个人稳定特征。',
+    '受材料、顺序、状态、表达能力和先验知识影响；需要重复与跨会话验证。'
+  ]});
+  S.report={generated_at:nowISO(),human_reviewed:false,sections:sections,
+    disclaimer:'这是基于单次测试的工作假设，不是诊断、人格、能力或稳定特质。'};
+}
+function renderReport(){
+  const R=S.report||{sections:[],disclaimer:''};
+  const badge=function(st){
+    if(st==='initial_tendency') return '<span class="badge b-good">初步倾向</span>';
+    if(st==='single_observation') return '<span class="badge">单次观察</span>';
+    if(st==='repeated_pattern') return '<span class="badge b-good">重复模式</span>';
+    if(st==='rejected') return '<span class="badge b-bad">不支持</span>';
+    return '<span class="badge b-warn">待验证</span>';
+  };
+  let h='<h1>你的内在认知地图 · 初稿</h1><p class="lead">题目组：'+esc(S.meta.form_id)+'（A 标准 / B 反常·进阶；两组不能直接比分数）。这是自动初稿：只整理了结构化字段与原始回答；开放文本、判据、产出物尚未人工编码。<b>human_reviewed: false</b>。</p>';
+  h+='<div class="note">工作假设，不是诊断、人格、能力或稳定特质。单次测试不能把人定下来；2 周后或换材料重测才能谈“重复”。</div>';
+  R.sections.forEach(function(sec){
+    h+='<div class="card"><h3>'+esc(sec.title)+'</h3>'+sec.items.map(x=>'<p class="kv">'+esc(x)+'</p>').join('')+'</div>';
+  });
+  h+='<div class="card"><h3>证据表（每条带证据类型 / 状态 / 条件 / 不确定）</h3>';
+  (S.hypotheses||[]).forEach(function(hh){
+    h+='<div class="hyp"><div class="k">'+esc(hh.id)+' · '+esc(hh.construct)+' · '+esc(hh.layer)+badge(hh.status)+'</div>'+
+      '<div class="v">'+esc(hh.claim)+'</div>'+
+      '<div class="e">证据：'+hh.evidence.map(e=>esc(e.task+'/'+e.item+' '+e.evidence_type+' '+e.direction)).join('；')+'</div>'+
+      '<div class="e">条件：'+esc(hh.conditions.join('、'))+'；不确定：'+esc(hh.uncertainty)+'；替代解释：'+esc(hh.alternatives.join('、'))+'</div></div>';
+  });
+  h+='</div>';
+  h+='<div class="card"><h3>原始材料（摘录）</h3>';
+  h+='<details><summary>A1 / A2 开放报告</summary><p class="kv">A1：'+esc((S.data.A1&&S.data.A1.raw.open)||'（空）')+'</p><p class="kv">A2：'+esc((S.data.A2&&S.data.A2.raw.open)||'（空）')+'</p></details>';
+  h+='<details><summary>B 概念（无限/阻碍/变化）</summary><p class="kv">B1：'+esc((S.data.B1&&S.data.B1.raw.open)||'（空）')+'</p><p class="kv">B2：'+esc((S.data.B2&&S.data.B2.raw.open)||'（空）')+'</p><p class="kv">B3：'+esc((S.data.B3&&S.data.B3.raw.open)||'（空）')+'</p></details>';
+  h+='<details><summary>C 开放报告</summary><p class="kv">C1：'+esc((S.data.C1&&S.data.C1.raw.open)||'（空）')+'</p><p class="kv">C2：'+esc((S.data.C2&&S.data.C2.raw.open)||'（空）')+'</p></details>';
+  h+='<details><summary>D 判据 / E2 产出 / F1 回忆</summary><p class="kv">D：'+esc((S.data.D&&S.data.D.raw.criterion)||'（空）')+'</p><p class="kv">E2：'+esc((S.data.E2&&S.data.E2.raw.production)||'（空）')+'</p><p class="kv">F1：'+esc((S.data.F1&&S.data.F1.raw.open)||'（空）')+'</p></details>';
+  h+='</div>';
+  h+='<div class="note">自动报告不是终点：请把这份 JSON 交给人工/另一个模型，按 E1–E6 证据类型与状态复核；开放文本需要盲评编码。</div>';
+  h+='<div class="nav"><button class="btn primary" id="export">导出 JSON</button><button class="btn ghost" id="restart">重新开始</button></div>';
+  return h;
+}
+function bindReport(){
+  const ex=$('#export'); if(ex) ex.addEventListener('click',exportJSON);
+  const rs=$('#restart'); if(rs) rs.addEventListener('click',function(){ location.reload(); });
+}
+function exportJSON(){
+  S.meta.ended_at=nowISO();
+  S.meta.duration_sec=Math.round((new Date(S.meta.ended_at)-new Date(S.meta.started_at))/1000);
+  S.meta.completion='complete';
+  S.cross_session={link_group:S.meta.link_group||S.meta.session_id,
+    sessions:[{session_id:S.meta.session_id,session_index:S.meta.session_index,form_id:S.meta.form_id,date:new Date().toISOString().slice(0,10)}],
+    comparison:null};
+  const tasks=[
+    {task_id:'A',task_type:'free_imagination',purpose:'不提示感官时的经验形态、跨刺激一致性、旁证',items:[S.data.A1,S.data.A2].filter(Boolean)},
+    {task_id:'B',task_type:'abstract_concept_representation',purpose:'抽象概念的形式、产出物、用它推下一步',items:[S.data.B1,S.data.B2,S.data.B3].filter(Boolean)},
+    {task_id:'C',task_type:'novel_structure_analysis',purpose:'陌生结构的首眼、拆分、关系、假设、重建与表现',items:[S.data.C1,S.data.C2].filter(Boolean)},
+    {task_id:'D',task_type:'structure_change_invariance',purpose:'变化下的结构保持与判据',items:[S.data.D].filter(Boolean)},
+    {task_id:'E',task_type:'cross_representation_transfer',purpose:'跨表征识别、映射、预测、产出',items:[S.data.E1,S.data.E2].filter(Boolean)},
+    {task_id:'F',task_type:'experience_recall',purpose:'真实回忆与受控场景回忆',items:[S.data.F1,S.data.F2].filter(Boolean)}
+  ];
+  const payload={
+    schema:'inner-cognitive-map/v0.2',
+    meta:S.meta,
+    project:{name:'内在认知地图',
+      what_it_is:'探索性研究：观察一个人如何报告内部经验、如何处理陌生结构、如何在变化与跨表征中保持关系。不是诊断/人格/能力测验。',
+      what_it_is_not:['人格测验','智力测验','学习风格测验','大脑机制解释'],
+      for_ai:'先读 project 与 handoff，再读 tasks 的 raw 与 appraisal，最后读 hypotheses。'},
+    handoff:{how_to_read:[
+      'raw 是原话；appraisal 是编码判断；hypotheses 是推断；三者分开。',
+      '自评证据（E1/E2）不能单独支撑能力/倾向结论；看 evidence_type。',
+      'status 为 single_observation / to_verify 的不能当结论。',
+      'C/D/E/F2 有非自评证据；A/B/F1 主要是现象层。'],
+      cautions:['未报告 ≠ 没有体验；no_experience / not_noticed / noticed_not_expressed / expressed_distorted 分开。',
+      '不要生成人格、智力、诊断、学习风格标签。','开放文本/判据/产出物需人工或盲评模型复核。']},
+    state:S.state,
+    start_scene:S.start_scene,
+    screen_seconds:S.times,
+    tasks:tasks,
+    coding:{coder_id:'auto+human',scheme_version:'0.2',inter_rater:null,reviewed:false},
+    hypotheses:S.hypotheses||[],
+    map:S.map||{},
+    cross_session:S.cross_session,
+    debrief:S.debrief,
+    report:S.report
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='inner-cognitive-map_v0.1_'+S.meta.session_id+'.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+/* ---------- 全局事件 ---------- */
+document.addEventListener('click',function(ev){
+  if(ev.target.closest&&ev.target.closest('[data-next]')){
+    ev.preventDefault(); next();
+  }
+});
+window.addEventListener('beforeunload',function(e){
+  if(S.stepIndex>1 && S.stepIndex<STEPS.length-1){ e.preventDefault(); e.returnValue=''; }
+});
+render();
+})();
+</script>
+</body>
+</html>
